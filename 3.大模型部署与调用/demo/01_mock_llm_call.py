@@ -1,41 +1,43 @@
-"""
-离线演示：模拟一次大模型调用。
+from transformers import AutoModelForCausalLM, AutoTokenizer
+import torch
 
-这个 demo 不依赖真实模型，先帮助你理解 messages -> reply 的基本结构。
-"""
+model_name = "Qwen/Qwen2.5-0.5B-Instruct"
 
+tokenizer = AutoTokenizer.from_pretrained(model_name)
+model = AutoModelForCausalLM.from_pretrained(
+    model_name,
+    torch_dtype=torch.float16,
+    device_map="auto",
+)
 
-def mock_chat_completion(messages):
-    last_user_message = ""
+messages = [
+    {"role": "user", "content": "用一句话介绍你自己"}
+]
 
-    for message in reversed(messages):
-        if message["role"] == "user":
-            last_user_message = message["content"]
-            break
+text = tokenizer.apply_chat_template(
+    messages,
+    tokenize=False,
+    add_generation_prompt=True,
+)
 
-    return {
-        "choices": [
-            {
-                "message": {
-                    "role": "assistant",
-                    "content": f"我收到了你的问题：{last_user_message}",
-                }
-            }
-        ]
-    }
+inputs = tokenizer(text, return_tensors="pt").to(model.device)
+outputs = model.generate(**inputs, max_new_tokens=128)
 
+reply = tokenizer.decode(outputs[0][inputs.input_ids.shape[1]:], skip_special_tokens=True)
+print(reply)
 
-def main():
-    messages = [
-        {"role": "system", "content": "你是一个简洁的 AI 助手"},
-        {"role": "user", "content": "用一句话介绍大模型调用"},
-    ]
+messages = [
+    {"role": "user", "content": "请用三点说明 Python 适合做 AI 开发的原因"}
+]
 
-    response = mock_chat_completion(messages)
-    reply = response["choices"][0]["message"]["content"]
-    print(reply)
+text = tokenizer.apply_chat_template(
+    messages,
+    tokenize=False,
+    add_generation_prompt=True,
+)
 
+inputs = tokenizer(text, return_tensors="pt").to(model.device)
+outputs = model.generate(**inputs, max_new_tokens=256)
 
-if __name__ == "__main__":
-    main()
-
+reply = tokenizer.decode(outputs[0][inputs.input_ids.shape[1]:], skip_special_tokens=True)
+print(reply)

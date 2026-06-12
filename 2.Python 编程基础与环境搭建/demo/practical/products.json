@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Keyboard",
+    "price": 199,
+    "category": "computer"
+  },
+  {
+    "name": "Mouse",
+    "price": 99,
+    "category": "computer"
+  },
+  {
+    "name": "Notebook",
+    "price": 15,
+    "category": "office"
+  }
+]
